@@ -1,7 +1,8 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
-import 'sound_service.dart';
 
 class NotificationService {
   NotificationService._();
@@ -16,6 +17,14 @@ class NotificationService {
 
     await _plugin.initialize(initSettings);
     tz.initializeTimeZones();
+    if (!kIsWeb) {
+      try {
+        final timezoneInfo = await FlutterTimezone.getLocalTimezone();
+        tz.setLocalLocation(tz.getLocation(timezoneInfo.identifier));
+      } catch (_) {
+        tz.setLocalLocation(tz.UTC);
+      }
+    }
   }
 
   Future<void> scheduleDailyReminder({

@@ -1,82 +1,54 @@
-import 'dart:math' as math;
-
-import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:gap/gap.dart';
 
-import '../../../../../core/constants/app_constants.dart';
-import '../../../../../data/models/habit_model.dart';
+import '../../../../data/models/habit_model.dart';
 
-class HabitListItem extends StatefulWidget {
+enum _HabitMenuAction { edit, delete }
+
+class HabitListItem extends StatelessWidget {
   final Habit habit;
   final VoidCallback onToggle;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
-  const HabitListItem({super.key, required this.habit, required this.onToggle});
+  /// Called by the snackbar Undo. Falls back to [onToggle] when null.
+  final VoidCallback? onUndo;
 
-  @override
-  State<HabitListItem> createState() => _HabitListItemState();
-}
+  /// Day this card shows (defaults to today).
+  final DateTime? date;
 
-class _HabitListItemState extends State<HabitListItem>
-    with TickerProviderStateMixin {
-  late AnimationController _rippleController;
-  late Animation<double> _rippleAnimation;
-  late AnimationController _pulseController;
-  late Animation<double> _pulseAnimation;
-  late ConfettiController _confettiController;
+  /// When true the checkbox only shows the state (past or future days).
+  final bool readOnly;
 
-  @override
-  void initState() {
-    super.initState();
-    _rippleController = AnimationController(
-      duration: const Duration(milliseconds: 600),
-      vsync: this,
-    );
-    _rippleAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _rippleController, curve: Curves.easeOut),
-    );
-    _pulseController = AnimationController(
-      duration: const Duration(milliseconds: 1800),
-      vsync: this,
-    )..repeat(reverse: true);
-    _pulseAnimation = Tween<double>(begin: 0.94, end: 1.06).animate(
-      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
-    );
-    _confettiController = ConfettiController(
-      duration: const Duration(milliseconds: 1000),
-    );
-  }
+  const HabitListItem({
+    super.key,
+    required this.habit,
+    required this.onToggle,
+    this.onEdit,
+    this.onDelete,
+    this.onUndo,
+    this.date,
+    this.readOnly = false,
+  });
 
-  @override
-  void dispose() {
-    _rippleController.dispose();
-    _pulseController.dispose();
-    _confettiController.dispose();
-    super.dispose();
-  }
-
-  void _handleTap(bool isAlreadyCheckedIn) {
-    _rippleController.forward(from: 0);
+  void _handleToggle(BuildContext context, bool isAlreadyCompleted) {
+    final goal = habit.goal;
+    final newCount = habit.checkInCountOn(date ?? DateTime.now()) + 1;
     HapticFeedback.lightImpact();
-    if (!isAlreadyCheckedIn) {
-      _confettiController.play();
-    }
-    widget.onToggle();
+    onToggle();
 
-    if (!isAlreadyCheckedIn && mounted) {
+    if (!isAlreadyCompleted) {
+      final message = newCount >= goal
+          ? 'Streak +1! Tap undo if that was accidental.'
+          : '$newCount/$goal done today. Tap undo if that was accidental.';
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
-            content: const Text(
-              'Glow streak +1! Tap undo if that was accidental.',
-            ),
+            content: Text(message),
             action: SnackBarAction(
               label: 'Undo',
-              onPressed: () {
-                widget.onToggle();
-              },
+              onPressed: onUndo ?? onToggle,
             ),
             duration: const Duration(seconds: 3),
           ),
@@ -84,396 +56,190 @@ class _HabitListItemState extends State<HabitListItem>
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final isCheckedIn = widget.habit.checkIns.any(
-      (d) =>
-          d.year == DateTime.now().year &&
-          d.month == DateTime.now().month &&
-          d.day == DateTime.now().day,
-    );
-
-    // Recalculate streak for display
-    widget.habit.calculateCurrentStreak();
-
-    final theme = Theme.of(context);
-    final textTheme = theme.textTheme;
-    final streak = widget.habit.currentStreak;
-    final longestStreak = widget.habit.longestStreak;
-    final reminder = widget.habit.reminderTime;
-    final reminderLabel = reminder != null
-        ? MaterialLocalizations.of(context).formatTimeOfDay(reminder)
-        : null;
-    final nextMilestone = _nextMilestone(streak);
-    final milestoneProgress = nextMilestone == 0
-        ? 1.0
-        : (streak / nextMilestone).clamp(0.0, 1.0);
-    final milestoneCaption = streak >= nextMilestone
-        ? 'Milestone reached! 🎉'
-        : '${(nextMilestone - streak).clamp(0, nextMilestone)} to ${_milestoneName(nextMilestone)}';
-    final streakCompanion = _companionForStreak(streak);
-    final buttonScale = isCheckedIn ? 1.0 : _pulseAnimation.value;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Card(
-            margin: EdgeInsets.zero,
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(28),
-            ),
-            child: Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(28),
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: isCheckedIn
-                      ? [
-                          AppConstants.accentTeal.withValues(alpha: 0.35),
-                          AppConstants.primaryIndigo.withValues(alpha: 0.25),
-                        ]
-                      : [
-                          Colors.white.withValues(alpha: 0.94),
-                          AppConstants.surfaceMuted.withValues(alpha: 0.8),
-                        ],
-                ),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.35),
-                  width: 1.2,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color:
-                        (isCheckedIn
-                                ? AppConstants.accentTeal
-                                : AppConstants.primaryIndigo)
-                            .withValues(alpha: 0.16),
-                    blurRadius: 38,
-                    spreadRadius: 2,
-                    offset: const Offset(0, 14),
-                  ),
-                ],
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 20,
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(10),
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: Colors.white.withValues(alpha: 0.25),
-                                ),
-                                child: Text(
-                                  widget.habit.emoji,
-                                  style: const TextStyle(fontSize: 28),
-                                ),
-                              ),
-                              const Gap(14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      widget.habit.name,
-                                      style: textTheme.displayMedium?.copyWith(
-                                        color: isCheckedIn
-                                            ? Colors.white
-                                            : theme.colorScheme.onSurface,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
-                                    const Gap(4),
-                                    Text(
-                                      'Daily glow companion',
-                                      style: textTheme.bodyMedium?.copyWith(
-                                        color: Colors.white.withValues(
-                                          alpha: 0.8,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Container(
-                                padding: const EdgeInsets.all(8),
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: Colors.white.withValues(alpha: 0.22),
-                                  border: Border.all(
-                                    color: Colors.white.withValues(alpha: 0.35),
-                                  ),
-                                ),
-                                child: Text(
-                                  streakCompanion,
-                                  style: const TextStyle(fontSize: 22),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const Gap(20),
-                          Text(
-                            'Glow streak • $milestoneCaption',
-                            style: textTheme.bodyMedium?.copyWith(
-                              color: Colors.white.withValues(alpha: 0.9),
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const Gap(8),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(999),
-                            child: LinearProgressIndicator(
-                              minHeight: 10,
-                              value: milestoneProgress,
-                              backgroundColor: Colors.white.withValues(
-                                alpha: 0.18,
-                              ),
-                              valueColor: AlwaysStoppedAnimation(
-                                isCheckedIn
-                                    ? Colors.white
-                                    : AppConstants.accentTeal.withValues(
-                                        alpha: 0.8,
-                                      ),
-                              ),
-                            ),
-                          ),
-                          const Gap(18),
-                          Wrap(
-                            spacing: 10,
-                            runSpacing: 10,
-                            children: [
-                              _glowPill(
-                                context,
-                                '${math.max(streak, 0)} day streak',
-                                emoji: '🔥',
-                              ),
-                              _glowPill(
-                                context,
-                                'Longest $longestStreak',
-                                emoji: '🏅',
-                              ),
-                              _glowPill(
-                                context,
-                                widget.habit.isDaily
-                                    ? 'Daily glow'
-                                    : '${widget.habit.weeklyGoal}x / week',
-                                emoji: widget.habit.isDaily ? '🌞' : '📆',
-                              ),
-                              if (reminderLabel != null)
-                                _glowPill(
-                                  context,
-                                  'Reminder $reminderLabel',
-                                  icon: Icons.alarm_rounded,
-                                ),
-                              if (reminderLabel == null)
-                                _glowPill(
-                                  context,
-                                  'Add a reminder',
-                                  icon: Icons.add_alert_rounded,
-                                ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Gap(18),
-                    _buildCheckButton(isCheckedIn, buttonScale),
-                  ],
-                ),
-              ),
-            ),
+  Future<void> _confirmDelete(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete habit?'),
+        content: Text(
+          '"${habit.name}" and its streak history will be removed. '
+          'This can\'t be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
           ),
-          Positioned.fill(
-            child: IgnorePointer(
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: SizedBox(
-                  width: 140,
-                  height: double.infinity,
-                  child: ConfettiWidget(
-                    confettiController: _confettiController,
-                    blastDirectionality: BlastDirectionality.explosive,
-                    shouldLoop: false,
-                    emissionFrequency: 0.02,
-                    numberOfParticles: 16,
-                    gravity: 0.2,
-                    minBlastForce: 6,
-                    maxBlastForce: 18,
-                    colors: const [
-                      Colors.white,
-                      AppConstants.accentTeal,
-                      AppConstants.primaryIndigo,
-                      Color(0xFFFF8FA2),
-                    ],
-                  ),
-                ),
-              ),
+          TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(ctx).colorScheme.error,
             ),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Delete'),
           ),
         ],
       ),
     );
-  }
-
-  Widget _buildCheckButton(bool isCheckedIn, double scale) {
-    return GestureDetector(
-      onTap: () => _handleTap(isCheckedIn),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          if (_rippleAnimation.value > 0)
-            Container(
-              width: 78 + (_rippleAnimation.value * 24),
-              height: 78 + (_rippleAnimation.value * 24),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: (isCheckedIn ? AppConstants.accentTeal : Colors.white)
-                    .withValues(alpha: 0.16 * (1 - _rippleAnimation.value)),
-              ),
-            ),
-          Transform.scale(
-            scale: scale,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 260),
-              width: 78,
-              height: 78,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: isCheckedIn
-                    ? const LinearGradient(
-                        colors: [Color(0xFF00D1FF), Color(0xFF5E17EB)],
-                      )
-                    : const LinearGradient(
-                        colors: [Color(0xFFFFFFFF), Color(0xFFDCE6FF)],
-                      ),
-                boxShadow: [
-                  BoxShadow(
-                    color:
-                        (isCheckedIn
-                                ? AppConstants.accentTeal
-                                : AppConstants.primaryIndigo)
-                            .withValues(alpha: 0.35),
-                    blurRadius: 28,
-                    spreadRadius: 2,
-                    offset: const Offset(0, 10),
-                  ),
-                ],
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (isCheckedIn)
-                    const Icon(
-                      Icons.check_rounded,
-                      color: Colors.white,
-                      size: 30,
-                    )
-                  else
-                    const Icon(
-                      Icons.auto_fix_high,
-                      color: Color(0xFF5E17EB),
-                      size: 28,
-                    ),
-                  const SizedBox(height: 4),
-                  Text(
-                    isCheckedIn ? 'Glowing' : 'Glow',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: isCheckedIn
-                          ? Colors.white
-                          : const Color(0xFF5E17EB),
-                      fontSize: 13,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _glowPill(
-    BuildContext context,
-    String label, {
-    String? emoji,
-    IconData? icon,
-  }) {
-    final textStyle =
-        Theme.of(context).textTheme.labelLarge?.copyWith(
-          color: Colors.white,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.2,
-        ) ??
-        const TextStyle(color: Colors.white, fontWeight: FontWeight.w700);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.18),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.35)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (emoji != null) Text(emoji, style: const TextStyle(fontSize: 16)),
-          if (icon != null)
-            Icon(icon, size: 16, color: Colors.white.withValues(alpha: 0.9)),
-          if (emoji != null || icon != null) const Gap(6),
-          Text(label, style: textStyle),
-        ],
-      ),
-    );
-  }
-
-  int _nextMilestone(int streak) {
-    if (streak < 7) return 7;
-    if (streak < 30) return 30;
-    if (streak < 100) return 100;
-    if (streak < 365) return 365;
-    return ((streak + 50) / 50).floor() * 50;
-  }
-
-  String _milestoneName(int milestone) {
-    switch (milestone) {
-      case 7:
-        return 'Spark Badge';
-      case 30:
-        return 'Glow Badge';
-      case 100:
-        return 'Nova Badge';
-      case 365:
-        return 'Aurora Legend';
-      default:
-        return '$milestone-day badge';
+    if (confirmed == true) {
+      onDelete?.call();
     }
   }
 
-  String _companionForStreak(int streak) {
-    if (streak >= 100) return '🐉';
-    if (streak >= 50) return '🦄';
-    if (streak >= 30) return '🦊';
-    if (streak >= 14) return '🦋';
-    if (streak >= 7) return '🐱';
-    if (streak >= 3) return '🐣';
-    if (streak >= 1) return '🌼';
-    return '🌱';
+  @override
+  Widget build(BuildContext context) {
+    final day = date ?? DateTime.now();
+    final goal = habit.goal;
+    final count = habit.checkInCountOn(day);
+    final isCheckedIn = count >= goal;
+
+    // Recalculate streak for display
+    habit.calculateCurrentStreak();
+
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final streak = habit.currentStreak < 0 ? 0 : habit.currentStreak;
+    final description = habit.description?.trim();
+    final reminder = habit.reminderTime;
+    final reminderLabel = reminder != null
+        ? MaterialLocalizations.of(context).formatTimeOfDay(reminder)
+        : null;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: cs.surfaceContainerHighest,
+                shape: BoxShape.circle,
+              ),
+              child: Text(habit.emoji, style: const TextStyle(fontSize: 20)),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    habit.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  if (description != null && description.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      description,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ],
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: cs.primaryContainer,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.local_fire_department_rounded,
+                              size: 14,
+                              color: cs.onPrimaryContainer,
+                            ),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                '$streak day streak',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.labelMedium?.copyWith(
+                                  color: cs.onPrimaryContainer,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (goal > 1)
+                        Text(
+                          '${count > goal ? goal : count}/$goal',
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: isCheckedIn
+                                ? cs.primary
+                                : cs.onSurfaceVariant,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      if (reminderLabel != null)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.alarm_rounded,
+                              size: 14,
+                              color: cs.onSurfaceVariant,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(reminderLabel, style: theme.textTheme.bodySmall),
+                          ],
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            Checkbox(
+              // With a goal above 1 a partly done day shows a dash.
+              tristate: goal > 1,
+              value: isCheckedIn ? true : (goal > 1 && count > 0 ? null : false),
+              onChanged: readOnly
+                  ? null
+                  : (_) => _handleToggle(context, isCheckedIn),
+            ),
+            PopupMenuButton<_HabitMenuAction>(
+              tooltip: 'Habit options',
+              icon: Icon(Icons.more_vert, color: cs.onSurfaceVariant),
+              onSelected: (action) {
+                switch (action) {
+                  case _HabitMenuAction.edit:
+                    onEdit?.call();
+                  case _HabitMenuAction.delete:
+                    _confirmDelete(context);
+                }
+              },
+              itemBuilder: (_) => [
+                if (onEdit != null)
+                  const PopupMenuItem(
+                    value: _HabitMenuAction.edit,
+                    child: Text('Edit'),
+                  ),
+                if (onDelete != null)
+                  const PopupMenuItem(
+                    value: _HabitMenuAction.delete,
+                    child: Text('Delete'),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../services/apple_payment_service.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../../core/constants/app_constants.dart';
-import 'dart:io' show Platform;
+import '../../core/platform_info.dart';
 
 class PremiumGate {
   static bool _cachedPremiumStatus = false;
@@ -18,7 +18,7 @@ class PremiumGate {
 
   /// Refresh premium status from payment service
   static Future<void> refresh() async {
-    if (Platform.isIOS) {
+    if (isIOSPlatform) {
       _cachedPremiumStatus = await ApplePaymentService.checkPremiumStatus();
     } else {
       // For Android/Razorpay, check local storage
@@ -31,7 +31,7 @@ class PremiumGate {
 
   /// Internal refresh (synchronous, uses cache)
   static void _refresh() {
-    if (Platform.isIOS) {
+    if (isIOSPlatform) {
       // For iOS, we need async check, so default to false until checked
       _cachedPremiumStatus = false;
     } else {

@@ -36,16 +36,7 @@ class _AuthScreenState extends State<AuthScreen>
 
     return Scaffold(
       body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              colorScheme.background,
-              colorScheme.background.withOpacity(0.9),
-            ],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-        ),
+        color: colorScheme.surfaceContainerLowest,
         child: SafeArea(
           child: Center(
             child: SingleChildScrollView(
@@ -99,17 +90,17 @@ class _AuthHeader extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
-          height: 62,
-          width: 62,
+          height: 56,
+          width: 56,
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [AppConstants.primaryIndigo, AppConstants.accentTeal],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(20),
+            color: colorScheme.primary,
+            borderRadius: BorderRadius.circular(16),
           ),
-          child: const Icon(Icons.auto_awesome, color: Colors.white, size: 30),
+          child: Icon(
+            Icons.local_fire_department_rounded,
+            color: colorScheme.onPrimary,
+            size: 28,
+          ),
         ),
         const Gap(16),
         Text('Welcome to StreakAura', style: textTheme.displayLarge),
@@ -140,20 +131,14 @@ class _AuthCard extends StatelessWidget {
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: colorScheme.surface,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.08),
-            blurRadius: 24,
-            offset: const Offset(0, 12),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colorScheme.outline),
       ),
       child: Column(
         children: [
           Container(
             decoration: BoxDecoration(
-              color: colorScheme.surfaceVariant,
+              color: colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(16),
             ),
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),

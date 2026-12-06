@@ -5,10 +5,9 @@ import '../../core/constants/app_constants.dart';
 import '../../features/pro/premium_gate.dart';
 import '../../services/pdf_service.dart';
 import '../../services/gamification_service.dart' as gamification;
-import '../../services/aura_score_service.dart';
-import '../../data/models/habit_model.dart';
 import '../../providers/habit_provider.dart';
 import '../../providers/theme_provider.dart';
+import 'badges_screen.dart';
 import 'templates_screen.dart';
 import 'paywall_screen.dart';
 import 'profile_screen.dart';
@@ -56,7 +55,7 @@ class SettingsScreen extends ConsumerWidget {
                       Icon(
                         isPremium ? Icons.star : Icons.star_border,
                         color: isPremium
-                            ? AppConstants.accentTeal
+                            ? Theme.of(context).colorScheme.primary
                             : Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                       const Gap(12),
@@ -91,10 +90,6 @@ class SettingsScreen extends ConsumerWidget {
                       },
                       icon: const Icon(Icons.upgrade),
                       label: const Text('Upgrade to Premium'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppConstants.accentTeal,
-                        foregroundColor: Colors.white,
-                      ),
                     ),
                   ],
                 ],
@@ -132,12 +127,14 @@ class SettingsScreen extends ConsumerWidget {
               leading: const Icon(Icons.emoji_events),
               title: const Text('View Badges'),
               subtitle: Text(
-                '${gamification.GamificationService.getUnlockedBadgesOverall(habits, AuraScoreService.calculateAuraScore(habits)).length}/${gamification.GamificationService.allBadges.length} unlocked',
+                '${badgeStatuses(habits).where((b) => b.unlocked).length} of ${gamification.GamificationService.allBadges.length} unlocked',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
-                _showBadgesDialog(context, habits);
+                Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => const BadgesScreen()));
               },
             ),
           ),
@@ -244,7 +241,7 @@ class SettingsScreen extends ConsumerWidget {
                 title: const Text('System Default'),
                 subtitle: const Text('Follow your device theme settings'),
                 trailing: themeMode == ThemeMode.system
-                    ? const Icon(Icons.check, color: AppConstants.accentTeal)
+                    ? Icon(Icons.check, color: Theme.of(context).colorScheme.primary)
                     : null,
                 onTap: () => themeNotifier.setThemeMode(ThemeMode.system),
               ),
@@ -252,114 +249,6 @@ class SettingsScreen extends ConsumerWidget {
           ),
         ),
       ],
-    );
-  }
-
-  void _showBadgesDialog(BuildContext context, List<Habit> habits) {
-    final auraScore = AuraScoreService.calculateAuraScore(habits);
-    final unlockedBadges = <gamification.Badge>[];
-
-    // Collect all unlocked badges
-    for (var habit in habits) {
-      unlockedBadges.addAll(
-        gamification.GamificationService.getUnlockedBadges(habit),
-      );
-    }
-    unlockedBadges.addAll(
-      gamification.GamificationService.getUnlockedBadgesOverall(
-        habits,
-        auraScore,
-      ),
-    );
-
-    // Remove duplicates
-    final uniqueBadges = unlockedBadges.toSet().toList();
-
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Your Badges'),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: ListView.builder(
-            shrinkWrap: true,
-            itemCount: gamification.GamificationService.allBadges.length,
-            itemBuilder: (context, index) {
-              final badge = gamification.GamificationService.allBadges[index];
-              final isUnlocked = uniqueBadges.any((b) => b.id == badge.id);
-
-              return ExpansionTile(
-                leading: Text(
-                  badge.emoji,
-                  style: TextStyle(
-                    fontSize: 32,
-                    color: isUnlocked
-                        ? Theme.of(context).colorScheme.onSurface
-                        : Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                title: Text(
-                  badge.name,
-                  style: TextStyle(
-                    color: isUnlocked
-                        ? Theme.of(context).colorScheme.onSurface
-                        : Theme.of(context).colorScheme.onSurfaceVariant,
-                    fontWeight: isUnlocked
-                        ? FontWeight.bold
-                        : FontWeight.normal,
-                  ),
-                ),
-                subtitle: Text(
-                  badge.description,
-                  style: TextStyle(
-                    color: isUnlocked
-                        ? Theme.of(context).colorScheme.onSurfaceVariant
-                        : Theme.of(
-                            context,
-                          ).colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
-                  ),
-                ),
-                trailing: isUnlocked
-                    ? const Icon(
-                        Icons.check_circle,
-                        color: AppConstants.accentTeal,
-                      )
-                    : Icon(
-                        Icons.lock,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.all(16.0),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.info_outline,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          size: 20,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'How to unlock: ${gamification.GamificationService.getBadgeRequirement(badge.id)}',
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              );
-            },
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
     );
   }
 }

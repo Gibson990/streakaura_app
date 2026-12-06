@@ -7,6 +7,8 @@ import 'package:hive/hive.dart';
 import 'package:streakaura_app/core/constants/app_constants.dart';
 import 'package:streakaura_app/data/models/habit_model.dart';
 import 'package:streakaura_app/presentation/screens/home_screen.dart';
+import 'package:streakaura_app/data/repositories/habit_repository.dart';
+import 'package:streakaura_app/providers/habit_provider.dart';
 
 void main() {
   late Directory tempDir;
@@ -18,10 +20,12 @@ void main() {
       Hive.registerAdapter(HabitAdapter());
     }
     await Hive.openBox<Habit>(AppConstants.habitsBox);
+    await Hive.openBox(AppConstants.settingsBox);
   });
 
   tearDownAll(() async {
     await Hive.deleteBoxFromDisk(AppConstants.habitsBox);
+    await Hive.deleteBoxFromDisk(AppConstants.settingsBox);
     await tempDir.delete(recursive: true);
   });
 
@@ -29,7 +33,15 @@ void main() {
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
-      const ProviderScope(child: MaterialApp(home: HomeScreen())),
+      ProviderScope(
+        overrides: [
+          authStateProvider.overrideWith((ref) => Stream<String?>.value(null)),
+          habitRepositoryProvider.overrideWith(
+            (ref) => HabitRepository(Hive.box<Habit>(AppConstants.habitsBox)),
+          ),
+        ],
+        child: const MaterialApp(home: HomeScreen()),
+      ),
     );
 
     expect(find.text('No habits yet. Tap + to add one!'), findsOneWidget);
@@ -40,20 +52,38 @@ void main() {
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
-      const ProviderScope(child: MaterialApp(home: HomeScreen())),
+      ProviderScope(
+        overrides: [
+          authStateProvider.overrideWith((ref) => Stream<String?>.value(null)),
+          habitRepositoryProvider.overrideWith(
+            (ref) => HabitRepository(Hive.box<Habit>(AppConstants.habitsBox)),
+          ),
+        ],
+        child: const MaterialApp(home: HomeScreen()),
+      ),
     );
 
     expect(find.byType(FloatingActionButton), findsOneWidget);
     expect(find.byIcon(Icons.add), findsOneWidget);
   });
 
-  testWidgets('HomeScreen has settings button in app bar', (
+  testWidgets('HomeScreen has settings tab in the bottom bar', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
-      const ProviderScope(child: MaterialApp(home: HomeScreen())),
+      ProviderScope(
+        overrides: [
+          authStateProvider.overrideWith((ref) => Stream<String?>.value(null)),
+          habitRepositoryProvider.overrideWith(
+            (ref) => HabitRepository(Hive.box<Habit>(AppConstants.habitsBox)),
+          ),
+        ],
+        child: const MaterialApp(home: HomeScreen()),
+      ),
     );
 
-    expect(find.byIcon(Icons.settings), findsOneWidget);
+    // Settings now lives in the bottom navigation bar.
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.text('Settings'), findsOneWidget);
   });
 }

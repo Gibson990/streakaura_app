@@ -1,4 +1,4 @@
-import 'dart:io' show Platform;
+import '../core/platform_info.dart';
 import 'apple_payment_service.dart';
 import 'razorpay_payment_service.dart';
 
@@ -9,7 +9,7 @@ abstract class PaymentService {
   Future<bool> restorePurchases();
   
   static PaymentService get instance {
-    if (Platform.isIOS) {
+    if (isIOSPlatform) {
       return ApplePaymentService();
     } else {
       return RazorpayPaymentService();

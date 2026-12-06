@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'dart:math' as math;
-import '../../core/constants/app_constants.dart';
 import '../../services/aura_score_service.dart';
 
 /// Liquid glass animated ring showing Aura Score
@@ -81,12 +80,6 @@ class _AuraScoreRingState extends State<AuraScoreRing>
       height: widget.size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: RadialGradient(
-          colors: [
-            AppConstants.primaryIndigo.withOpacity(0.18),
-            Theme.of(context).colorScheme.background,
-          ],
-        ),
       ),
       child: Stack(
         alignment: Alignment.center,
@@ -99,7 +92,7 @@ class _AuraScoreRingState extends State<AuraScoreRing>
               value: 1.0,
               strokeWidth: strokeWidth,
               valueColor: AlwaysStoppedAnimation<Color>(
-                Theme.of(context).colorScheme.surfaceVariant,
+                Theme.of(context).colorScheme.surfaceContainerHighest,
               ),
               backgroundColor: Colors.transparent,
             ),
@@ -115,7 +108,7 @@ class _AuraScoreRingState extends State<AuraScoreRing>
                 strokeWidth: strokeWidth,
                 strokeCap: StrokeCap.round,
                 valueColor: AlwaysStoppedAnimation<Color>(
-                  AppConstants.accentTeal,
+                  Theme.of(context).colorScheme.primary,
                 ),
                 backgroundColor: Colors.transparent,
               ),
@@ -130,15 +123,6 @@ class _AuraScoreRingState extends State<AuraScoreRing>
                 style: Theme.of(context).textTheme.displayLarge?.copyWith(
                       fontSize: widget.size * 0.25,
                       fontWeight: FontWeight.bold,
-                      foreground: Paint()
-                        ..shader = LinearGradient(
-                          colors: [
-                            AppConstants.accentTeal,
-                            AppConstants.lavender,
-                          ],
-                        ).createShader(
-                          Rect.fromLTWH(0, 0, widget.size, widget.size),
-                        ),
                     ),
               ),
               const SizedBox(height: 4),

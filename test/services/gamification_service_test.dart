@@ -71,22 +71,29 @@ void main() {
       expect(badges.any((b) => b.id == 'multi_tasker'), true);
     });
 
-    test('unlocks radiant aura badge at 90+ score', () {
-      final habits = [
-        Habit(
-          id: '1',
-          name: 'Test',
-          emoji: '📚',
-          createdAt: DateTime.now(),
-          checkIns: [DateTime.now()],
-          isDaily: true,
-          weeklyGoal: 7,
-          currentStreak: 1,
-        ),
-      ];
+    test('unlocks half century badge at 50 total check-ins', () {
+      final start = DateTime(2025, 1, 1);
+      Habit habitWith(int days) => Habit(
+        id: 'h$days',
+        name: 'Test',
+        emoji: '📚',
+        createdAt: start,
+        checkIns: List.generate(days, (i) => start.add(Duration(days: i))),
+        isDaily: true,
+        weeklyGoal: 7,
+        currentStreak: 0,
+      );
 
-      final badges = GamificationService.getUnlockedBadgesOverall(habits, 95);
-      expect(badges.any((b) => b.id == 'aura_radiant'), true);
+      final locked = GamificationService.getUnlockedBadgesOverall([
+        habitWith(49),
+      ], 95);
+      expect(locked.any((b) => b.id == 'check_in_50'), false);
+
+      final unlocked = GamificationService.getUnlockedBadgesOverall([
+        habitWith(30),
+        habitWith(20),
+      ], 0);
+      expect(unlocked.any((b) => b.id == 'check_in_50'), true);
     });
   });
 }

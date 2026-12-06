@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
-import 'dart:io' show Platform;
-import '../../core/constants/app_constants.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import '../../core/platform_info.dart';
 import '../../services/payment_service.dart';
 import '../../services/apple_payment_service.dart';
 import '../../services/razorpay_payment_service.dart';
@@ -24,10 +24,17 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Upgrade to Premium'),
+        title: Text(
+          'Upgrade to Premium',
+          maxLines: 2,
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
         actions: [
           TextButton(
-            onPressed: _restorePurchases,
+            onPressed: kIsWeb ? null : _restorePurchases,
             child: const Text('Restore'),
           ),
         ],
@@ -39,27 +46,25 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
           children: [
             // Header
             Container(
-              padding: const EdgeInsets.all(32.0),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 20.0,
+                vertical: 28.0,
+              ),
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [AppConstants.primaryIndigo, AppConstants.lavender],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(24),
+                color: Theme.of(context).colorScheme.primaryContainer,
+                borderRadius: BorderRadius.circular(16),
               ),
               child: Column(
                 children: [
                   const Text(
                     '🌟',
-                    style: TextStyle(fontSize: 64),
+                    style: TextStyle(fontSize: 48),
                   ),
                   const Gap(16),
                   Text(
                     'Unlock Your Full Glow',
                     style: Theme.of(context).textTheme.displayLarge?.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
+                          color: Theme.of(context).colorScheme.onPrimaryContainer,
                         ),
                     textAlign: TextAlign.center,
                   ),
@@ -67,7 +72,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                   Text(
                     'Unlimited habits, templates, widgets & more',
                     style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: Colors.white.withOpacity(0.87),
+                          color: Theme.of(context).colorScheme.onPrimaryContainer,
                         ),
                     textAlign: TextAlign.center,
                   ),
@@ -115,7 +120,6 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
             _FeatureItem(icon: '📄', text: 'PDF progress reports'),
             _FeatureItem(icon: '🎨', text: 'Glow Templates'),
             _FeatureItem(icon: '📱', text: 'Home & Lock screen widgets'),
-            _FeatureItem(icon: '☁️', text: 'Cloud sync (coming soon)'),
             _FeatureItem(icon: '🎯', text: 'Advanced analytics'),
             const Gap(32),
             
@@ -124,51 +128,42 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.red.withOpacity(0.1),
+                  color: Theme.of(context).colorScheme.error.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   _errorMessage!,
-                  style: TextStyle(color: Colors.red[300]),
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               ),
             if (_errorMessage != null) const Gap(16),
             
             // Purchase Button
             FilledButton(
-              onPressed: _isLoading ? null : _handlePurchase,
-              style: FilledButton.styleFrom(
-                backgroundColor: AppConstants.accentTeal,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-              ),
+              onPressed: (_isLoading || kIsWeb) ? null : _handlePurchase,
               child: _isLoading
-                  ? const SizedBox(
+                  ? SizedBox(
                       height: 20,
                       width: 20,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                        color: Theme.of(context).colorScheme.onPrimary,
                       ),
                     )
                   : Text(
-                      Platform.isIOS
+                      kIsWeb
+                          ? 'Payments are not available on web'
+                          : isIOSPlatform
                           ? 'Subscribe with Apple Pay'
                           : 'Subscribe with UPI',
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
                     ),
             ),
             const Gap(16),
             
             // Terms & Privacy
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 TextButton(
                   onPressed: () {
@@ -219,7 +214,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
               subtitle: const Text('Pay with Apple Pay'),
               onTap: () => Navigator.of(ctx).pop('apple'),
             ),
-            if (Platform.isAndroid) ...[
+            if (isAndroidPlatform) ...[
               const Divider(),
               ListTile(
                 leading: const Icon(Icons.account_balance_wallet),
@@ -248,7 +243,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
 
     try {
       PaymentService paymentService;
-      if (paymentMethod == 'apple' || Platform.isIOS) {
+      if (paymentMethod == 'apple' || isIOSPlatform) {
         paymentService = ApplePaymentService();
       } else {
         paymentService = RazorpayPaymentService();
@@ -266,7 +261,6 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Welcome to Premium! ✨'),
-            backgroundColor: AppConstants.accentTeal,
           ),
         );
       } else if (mounted) {
@@ -305,7 +299,6 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Purchases restored! ✨'),
-            backgroundColor: AppConstants.accentTeal,
           ),
         );
       } else if (mounted) {
@@ -355,11 +348,11 @@ class _SubscriptionCard extends StatelessWidget {
         padding: const EdgeInsets.all(20.0),
         decoration: BoxDecoration(
           color: isSelected
-              ? AppConstants.accentTeal.withOpacity(0.2)
+              ? Theme.of(context).colorScheme.primaryContainer
               : Theme.of(context).colorScheme.surface,
           border: Border.all(
             color: isSelected
-                ? AppConstants.accentTeal
+                ? Theme.of(context).colorScheme.primary
                 : Theme.of(context).colorScheme.outline,
             width: isSelected ? 2 : 1,
           ),
@@ -374,17 +367,19 @@ class _SubscriptionCard extends StatelessWidget {
                 shape: BoxShape.circle,
                 border: Border.all(
                   color: isSelected
-                      ? AppConstants.accentTeal
+                      ? Theme.of(context).colorScheme.primary
                       : Theme.of(context).colorScheme.outline,
                   width: 2,
                 ),
-                color: isSelected ? AppConstants.accentTeal : Colors.transparent,
+                color: isSelected
+                    ? Theme.of(context).colorScheme.primary
+                    : Colors.transparent,
               ),
               child: isSelected
-                  ? const Icon(
+                  ? Icon(
                       Icons.check,
                       size: 16,
-                      color: Colors.white,
+                      color: Theme.of(context).colorScheme.onPrimary,
                     )
                   : null,
             ),
@@ -393,29 +388,30 @@ class _SubscriptionCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  Wrap(
+                    spacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
                         title,
                         style: Theme.of(context).textTheme.displayMedium,
                       ),
                       if (savings != null) ...[
-                        const Gap(8),
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 8,
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: AppConstants.accentTeal,
+                            color: Theme.of(context).colorScheme.primary,
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
                             savings!,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
-                              color: Colors.white,
+                              color: Theme.of(context).colorScheme.onPrimary,
                             ),
                           ),
                         ),
@@ -423,8 +419,8 @@ class _SubscriptionCard extends StatelessWidget {
                     ],
                   ),
                   const Gap(4),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.end,
                     children: [
                       Text(
                         price,
@@ -432,7 +428,7 @@ class _SubscriptionCard extends StatelessWidget {
                               fontSize: 28,
                             ),
                       ),
-                      const Gap(4),
+                      const SizedBox(width: 4),
                       Padding(
                         padding: const EdgeInsets.only(bottom: 4),
                         child: Text(
@@ -475,9 +471,9 @@ class _FeatureItem extends StatelessWidget {
               style: Theme.of(context).textTheme.bodyLarge,
             ),
           ),
-          const Icon(
+          Icon(
             Icons.check_circle,
-            color: AppConstants.accentTeal,
+            color: Theme.of(context).colorScheme.primary,
             size: 20,
           ),
         ],

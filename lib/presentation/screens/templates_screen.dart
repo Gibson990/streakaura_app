@@ -13,7 +13,6 @@ class HabitTemplate {
   final String emoji;
   final String description;
   final List<HabitTemplateItem> habits;
-  final Color color;
 
   HabitTemplate({
     required this.id,
@@ -21,7 +20,6 @@ class HabitTemplate {
     required this.emoji,
     required this.description,
     required this.habits,
-    required this.color,
   });
 }
 
@@ -48,7 +46,6 @@ class TemplatesScreen extends ConsumerWidget {
       name: 'Study Sprint',
       emoji: '📚',
       description: 'Perfect for exam prep and learning',
-      color: AppConstants.primaryIndigo,
       habits: [
         HabitTemplateItem(name: 'Study 2 hours', emoji: '📖', isDaily: true),
         HabitTemplateItem(name: 'Review notes', emoji: '📝', isDaily: true),
@@ -60,7 +57,6 @@ class TemplatesScreen extends ConsumerWidget {
       name: 'Parent Power',
       emoji: '👨‍👩‍👧‍👦',
       description: 'Morning routines and family time',
-      color: AppConstants.lavender,
       habits: [
         HabitTemplateItem(name: 'Pack lunch', emoji: '🥪', isDaily: true),
         HabitTemplateItem(name: 'Wake kids on time', emoji: '⏰', isDaily: true),
@@ -72,7 +68,6 @@ class TemplatesScreen extends ConsumerWidget {
       name: 'Creator Flow',
       emoji: '🎨',
       description: 'Build your creative practice',
-      color: AppConstants.accentTeal,
       habits: [
         HabitTemplateItem(name: 'Edit 1 hour', emoji: '🎥', isDaily: true),
         HabitTemplateItem(name: 'Post content', emoji: '📱', weeklyGoal: 3, isDaily: false),
@@ -84,7 +79,6 @@ class TemplatesScreen extends ConsumerWidget {
       name: 'Deep Work',
       emoji: '🧠',
       description: 'Focused productivity blocks',
-      color: AppConstants.primaryIndigo,
       habits: [
         HabitTemplateItem(name: 'Deep work 2 hours', emoji: '🎯', isDaily: true),
         HabitTemplateItem(name: 'No distractions', emoji: '🔇', isDaily: true),
@@ -95,7 +89,6 @@ class TemplatesScreen extends ConsumerWidget {
       name: 'Wellness Glow',
       emoji: '🧘',
       description: 'Mindfulness and movement',
-      color: AppConstants.lavender,
       habits: [
         HabitTemplateItem(name: 'Walk 30 mins', emoji: '🚶‍♀️', isDaily: true),
         HabitTemplateItem(name: 'Meditate 10 mins', emoji: '🧘‍♀️', isDaily: true),
@@ -143,7 +136,7 @@ class TemplatesScreen extends ConsumerWidget {
                             Container(
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: template.color.withOpacity(0.2),
+                                color: Theme.of(context).colorScheme.primaryContainer,
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Text(
@@ -177,10 +170,6 @@ class TemplatesScreen extends ConsumerWidget {
                           children: template.habits.map((habit) {
                             return Chip(
                               label: Text('${habit.emoji} ${habit.name}'),
-                              backgroundColor: template.color.withOpacity(0.1),
-                              side: BorderSide(
-                                color: template.color.withOpacity(0.3),
-                              ),
                               labelStyle: Theme.of(context)
                                   .textTheme
                                   .bodySmall
@@ -203,7 +192,7 @@ class TemplatesScreen extends ConsumerWidget {
                             const Gap(8),
                             Icon(
                               Icons.arrow_forward,
-                              color: template.color,
+                              color: Theme.of(context).colorScheme.primary,
                               size: 20,
                             ),
                           ],
@@ -284,7 +273,6 @@ class TemplatesScreen extends ConsumerWidget {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('${template.name} template applied! ✨'),
-          backgroundColor: template.color,
         ),
       );
       Navigator.of(context).pop();

@@ -7,6 +7,8 @@ import 'package:hive/hive.dart';
 import 'package:streakaura_app/app.dart';
 import 'package:streakaura_app/core/constants/app_constants.dart';
 import 'package:streakaura_app/data/models/habit_model.dart';
+import 'package:streakaura_app/data/repositories/habit_repository.dart';
+import 'package:streakaura_app/providers/habit_provider.dart';
 import 'package:streakaura_app/services/sound_service.dart';
 
 void main() {
@@ -37,7 +39,17 @@ void main() {
     WidgetTester tester,
   ) async {
     // Build our app and trigger a frame.
-    await tester.pumpWidget(const ProviderScope(child: StreakAuraApp()));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authStateProvider.overrideWith((ref) => Stream<String?>.value('test-user')),
+          habitRepositoryProvider.overrideWith(
+            (ref) => HabitRepository(Hive.box<Habit>(AppConstants.habitsBox)),
+          ),
+        ],
+        child: const StreakAuraApp(),
+      ),
+    );
     await tester.pumpAndSettle();
 
     // Verify home screen empty state renders

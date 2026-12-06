@@ -55,13 +55,28 @@ class GamificationService {
       requiredValue: 5,
     ),
     Badge(
-      id: 'aura_radiant',
-      name: 'Radiant Aura',
+      id: 'check_in_50',
+      name: 'Half Century',
       emoji: '⚡',
-      description: 'Reach 90+ Aura Score',
-      requiredValue: 90,
+      description: '50 total check-ins',
+      requiredValue: 50,
     ),
   ];
+
+  /// Total number of check-in days across all habits.
+  static int _totalCheckIns(List<Habit> habits) {
+    var total = 0;
+    for (final habit in habits) {
+      total += habit.checkIns
+          .map((d) => DateTime(d.year, d.month, d.day))
+          .toSet()
+          .length;
+    }
+    return total;
+  }
+
+  /// Total number of check-in days across all habits (the Half Century rule).
+  static int totalCheckIns(List<Habit> habits) => _totalCheckIns(habits);
 
   /// Get badge requirement/rules text
   static String getBadgeRequirement(String badgeId) {
@@ -76,8 +91,8 @@ class GamificationService {
         return 'Maintain a 100-day streak on any habit';
       case 'multi_tasker':
         return 'Have 5 or more active habits';
-      case 'aura_radiant':
-        return 'Reach an Aura Score of 90 or higher';
+      case 'check_in_50':
+        return 'Reach 50 total check-ins across all habits';
       default:
         return 'Unknown requirement';
     }
@@ -110,8 +125,8 @@ class GamificationService {
       switch (badge.id) {
         case 'multi_tasker':
           return habits.length >= 5;
-        case 'aura_radiant':
-          return auraScore >= 90;
+        case 'check_in_50':
+          return _totalCheckIns(habits) >= 50;
         default:
           return false;
       }
@@ -134,8 +149,8 @@ class GamificationService {
     if (habit.currentStreak == 100 && habit.currentStreak > 99) {
       return allBadges.firstWhere((b) => b.id == 'century_club');
     }
-    if (auraScore >= 90 && auraScore < 91) {
-      return allBadges.firstWhere((b) => b.id == 'aura_radiant');
+    if (_totalCheckIns(allHabits) == 50) {
+      return allBadges.firstWhere((b) => b.id == 'check_in_50');
     }
 
     return null;

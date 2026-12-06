@@ -58,24 +58,27 @@ class HabitService {
     await _repository.addHabit(habit);
   }
 
+  /// Tap on today's checkbox. A habit with goal N needs N taps to complete
+  /// the day; a tap on a completed day steps back. Goal 1 toggles on/off.
   Future<void> toggleCheckIn(Habit habit) async {
     final today = DateTime.now();
+    final isComplete = habit.isCompletedOn(today);
+    final isCheckedIn = isComplete;
 
-    final isCheckedIn = habit.checkIns.any(
-      (d) =>
-          d.year == today.year && d.month == today.month && d.day == today.day,
-    );
-
-    if (isCheckedIn) {
-      // Remove today's check-in
-      habit.checkIns.removeWhere(
-        (d) =>
-            d.year == today.year &&
-            d.month == today.month &&
-            d.day == today.day,
-      );
+    if (isComplete) {
+      if (habit.goal == 1) {
+        // Remove today's check-in
+        habit.checkIns.removeWhere(
+          (d) =>
+              d.year == today.year &&
+              d.month == today.month &&
+              d.day == today.day,
+        );
+      } else {
+        _removeLastCheckInOn(habit, today);
+      }
     } else {
-      // Add today's check-in
+      // Add one check-in for today
       habit.checkIns.add(today);
       // Play sound
       await _playCheckInSound();
@@ -91,6 +94,20 @@ class HabitService {
     if (!isCheckedIn && habit.currentStreak > oldStreak) {
       await _checkStreakMilestone(habit);
     }
+  }
+
+  /// Undo the most recent check-in added today (used by the Undo action).
+  Future<void> undoCheckIn(Habit habit) async {
+    _removeLastCheckInOn(habit, DateTime.now());
+    habit.calculateCurrentStreak();
+    await _repository.updateHabit(habit);
+  }
+
+  void _removeLastCheckInOn(Habit habit, DateTime day) {
+    final index = habit.checkIns.lastIndexWhere(
+      (d) => d.year == day.year && d.month == day.month && d.day == day.day,
+    );
+    if (index >= 0) habit.checkIns.removeAt(index);
   }
 
   Future<void> _playCheckInSound() async {

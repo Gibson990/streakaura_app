@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:confetti/confetti.dart';
-import '../../core/constants/app_constants.dart';
 
 class StreakMilestoneDialog extends StatefulWidget {
   final int streak;
@@ -52,58 +51,47 @@ class _StreakMilestoneDialogState extends State<StreakMilestoneDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final confettiColors = [
+      cs.primary,
+      cs.onPrimaryContainer,
+      cs.primaryContainer,
+      cs.onSurfaceVariant,
+    ];
     return Dialog(
-      backgroundColor: Colors.transparent,
       child: Stack(
         children: [
           Container(
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [AppConstants.primaryIndigo, AppConstants.lavender],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(24),
+              color: cs.surface,
+              borderRadius: BorderRadius.circular(16),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(widget.emoji, style: const TextStyle(fontSize: 80)),
+                Text(widget.emoji, style: const TextStyle(fontSize: 56)),
                 const SizedBox(height: 16),
                 Text(
                   _getMilestoneMessage(),
-                  style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: Theme.of(context).textTheme.displayMedium?.copyWith(color: cs.onSurface),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   '${widget.streak} Day Streak!',
                   style: Theme.of(
                     context,
-                  ).textTheme.displayLarge?.copyWith(color: Colors.white),
+                  ).textTheme.displayLarge?.copyWith(color: cs.onSurface),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   '${widget.habitName} streak is on fire! 🔥',
-                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: Colors.white.withOpacity(0.87),
-                  ),
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: cs.onSurfaceVariant),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 24),
                 FilledButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: AppConstants.primaryIndigo,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 32,
-                      vertical: 12,
-                    ),
-                  ),
                   child: const Text('Keep Going!'),
                 ),
               ],
@@ -120,13 +108,7 @@ class _StreakMilestoneDialogState extends State<StreakMilestoneDialog> {
               emissionFrequency: 0.05,
               numberOfParticles: 50,
               gravity: 0.1,
-              colors: const [
-                AppConstants.accentTeal,
-                AppConstants.primaryIndigo,
-                AppConstants.lavender,
-                Colors.white,
-                Colors.yellow,
-              ],
+              colors: confettiColors,
             ),
           ),
           // Confetti from center
@@ -135,13 +117,7 @@ class _StreakMilestoneDialogState extends State<StreakMilestoneDialog> {
             child: ConfettiWidget(
               confettiController: _confettiController,
               blastDirectionality: BlastDirectionality.explosive,
-              colors: const [
-                AppConstants.accentTeal,
-                AppConstants.primaryIndigo,
-                AppConstants.lavender,
-                Colors.white,
-                Colors.yellow,
-              ],
+              colors: confettiColors,
             ),
           ),
         ],

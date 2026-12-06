@@ -9,8 +9,9 @@ class HabitRepository {
 
   HabitRepository(this._localBox, {this.firestore, this.userId});
 
-  Stream<List<Habit>> watchHabits() {
-    return _localBox.watch().map((_) => _localBox.values.toList());
+  Stream<List<Habit>> watchHabits() async* {
+    yield _localBox.values.toList();
+    yield* _localBox.watch().map((_) => _localBox.values.toList());
   }
 
   List<Habit> getAllHabits() {

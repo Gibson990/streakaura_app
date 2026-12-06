@@ -37,6 +37,15 @@ class Habit extends HiveObject {
   
   @HiveField(10)
   String template;
+
+  /// Weekdays this habit repeats on (DateTime.monday..sunday = 1..7).
+  /// null or empty means every day. Added later: old saved habits read null.
+  @HiveField(11)
+  List<int>? repeatDays;
+
+  /// Times per day the user aims for. Old saved habits read 1.
+  @HiveField(12)
+  int dailyGoal;
   
   Habit({
     required this.id,
@@ -50,7 +59,49 @@ class Habit extends HiveObject {
     this.weeklyGoal = 7,
     this.currentStreak = 0,
     this.template = 'custom',
+    this.repeatDays,
+    this.dailyGoal = 1,
   });
+
+  /// Whether this habit is planned for [date] (based on [repeatDays]).
+  bool isScheduledOn(DateTime date) {
+    final days = repeatDays;
+    return days == null || days.isEmpty || days.contains(date.weekday);
+  }
+
+  /// Whether any check-in (even a partial one) exists on the day of [date].
+  bool isCheckedInOn(DateTime date) => checkIns.any(
+    (d) => d.year == date.year && d.month == date.month && d.day == date.day,
+  );
+
+  /// Taps needed to complete a day. Old habits and bad values count as 1.
+  int get goal => dailyGoal < 1 ? 1 : dailyGoal;
+
+  /// Number of check-ins (taps) recorded on the day of [date].
+  int checkInCountOn(DateTime date) => checkIns
+      .where(
+        (d) =>
+            d.year == date.year && d.month == date.month && d.day == date.day,
+      )
+      .length;
+
+  /// A day is complete once it has [goal] check-ins.
+  bool isCompletedOn(DateTime date) => checkInCountOn(date) >= goal;
+
+  /// Sorted calendar days that reached the daily goal.
+  List<DateTime> get completedDays {
+    final counts = <DateTime, int>{};
+    for (final d in checkIns) {
+      final day = DateTime(d.year, d.month, d.day);
+      counts[day] = (counts[day] ?? 0) + 1;
+    }
+    final needed = goal;
+    return counts.entries
+        .where((e) => e.value >= needed)
+        .map((e) => e.key)
+        .toList()
+      ..sort();
+  }
 
   int get longestStreak {
     if (checkIns.isEmpty) return 0;
@@ -60,7 +111,7 @@ class Habit extends HiveObject {
     DateTime? lastDate;
     
     // Sort and normalize dates to midnight for accurate streak calculation
-    final sortedDates = checkIns.map((d) => DateTime(d.year, d.month, d.day)).toSet().toList()..sort();
+    final sortedDates = completedDays;
     
     for (var date in sortedDates) {
       if (lastDate == null) {
@@ -88,7 +139,7 @@ class Habit extends HiveObject {
     }
     
     // Normalize check-in dates to midnight and get unique days
-    final uniqueCheckInDays = checkIns.map((d) => DateTime(d.year, d.month, d.day)).toSet().toList()..sort();
+    final uniqueCheckInDays = completedDays;
     
     if (uniqueCheckInDays.isEmpty) {
       currentStreak = 0;

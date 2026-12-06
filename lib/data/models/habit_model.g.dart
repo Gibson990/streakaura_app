@@ -28,13 +28,15 @@ class HabitAdapter extends TypeAdapter<Habit> {
       weeklyGoal: fields[8] as int,
       currentStreak: fields[9] as int,
       template: fields[10] as String,
+      repeatDays: (fields[11] as List?)?.cast<int>(),
+      dailyGoal: (fields[12] as int?) ?? 1,
     );
   }
 
   @override
   void write(BinaryWriter writer, Habit obj) {
     writer
-      ..writeByte(11)
+      ..writeByte(13)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -56,7 +58,11 @@ class HabitAdapter extends TypeAdapter<Habit> {
       ..writeByte(9)
       ..write(obj.currentStreak)
       ..writeByte(10)
-      ..write(obj.template);
+      ..write(obj.template)
+      ..writeByte(11)
+      ..write(obj.repeatDays)
+      ..writeByte(12)
+      ..write(obj.dailyGoal);
   }
 
   @override
